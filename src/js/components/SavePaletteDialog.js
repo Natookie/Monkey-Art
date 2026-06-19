@@ -4,6 +4,8 @@ class SavePaletteDialog {
         this.source = options.source || 'custom';
         this.onSave = null;
         this.onCancel = null;
+        this.refreshTarget = options.refreshTarget || null;
+        this._isSaving = false;
 
         this.createElements();
         this.updateColorPreview();
@@ -115,7 +117,10 @@ class SavePaletteDialog {
     open() {
         document.body.appendChild(this.overlay);
         this.updateColorPreview();
-        this.input.focus();
+        
+        setTimeout(() => {
+            if (this.input) this.input.focus();
+        }, 50);
 
         this.closeHandler = (e) => {
             if (e.key === 'Escape') {
@@ -123,29 +128,69 @@ class SavePaletteDialog {
             }
         };
         document.addEventListener('keydown', this.closeHandler);
+        
+        document.body.style.overflow = 'hidden';
     }
 
     close() {
         document.removeEventListener('keydown', this.closeHandler);
+        document.body.style.overflow = '';
         if (this.overlay.parentNode) {
             this.overlay.parentNode.removeChild(this.overlay);
         }
     }
 
     save() {
+        if (this._isSaving) return;
+        this._isSaving = true;
+
         const name = this.input.value.trim();
         const finalName = name || this.generateDefaultName();
 
-        if (this.onSave) {
-            this.onSave({
-                name: finalName,
-                colors: this.colors,
-                source: this.source,
-                createdAt: new Date().toISOString(),
-            });
+        const paletteData = {
+            id: 'palette_' + Date.now() + '_' + Math.random().toString(36).substring(2, 9),
+            name: finalName,
+            colors: [...this.colors],
+            source: this.source,
+            timestamp: Date.now(),
+        };
+
+        let saved = false;
+        if (typeof StorageService !== 'undefined') {
+            saved = StorageService.savePalette(paletteData);
+        } else {
+            try {
+                const savedPalettes = localStorage.getItem('monkeyart:palettes');
+                const palettes = savedPalettes ? JSON.parse(savedPalettes) : [];
+                palettes.push(paletteData);
+                localStorage.setItem('monkeyart:palettes', JSON.stringify(palettes));
+                saved = true;
+            } catch (error) {
+                console.error('Failed to save palette:', error);
+                saved = false;
+            }
+        }
+
+        if (saved) {
+            document.dispatchEvent(new CustomEvent('paletteSaved', { 
+                detail: paletteData 
+            }));
+
+            if (this.onSave) {
+                this.onSave(paletteData);
+            }
+
+            if (typeof Toast !== 'undefined') {
+                Toast.success(`"${finalName}" saved!`, 1500);
+            }
+        } else {
+            if (typeof Toast !== 'undefined') {
+                Toast.error('Failed to save palette', 1500);
+            }
         }
 
         this.close();
+        this._isSaving = false;
     }
 
     cancel() {

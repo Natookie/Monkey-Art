@@ -18,6 +18,8 @@
     border-radius: 8px;
     min-height: 48px;
     width: 100%;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-color, #e0e0e0);
 }
 
 @media (max-width: 550px) {
@@ -292,56 +294,6 @@
     .shade-colors .color-box-label {
         font-size: clamp(5px, 1.2vw, 6px);
         margin-top: 2px;
-    }
-}
-
-@media (prefers-color-scheme: dark) {
-    .shade-toolbar {
-        background: rgba(255, 255, 255, 0.06);
-    }
-
-    .shade-toggle-label {
-        color: rgba(255, 255, 255, 0.6);
-    }
-
-    .shade-toggle-label:hover {
-        color: var(--accent-primary, #f0ad4e);
-    }
-
-    .shade-sky-picker-wrapper {
-        background: rgba(255, 255, 255, 0.1);
-    }
-
-    .shade-sky-label {
-        color: rgba(255, 255, 255, 0.5);
-    }
-
-    .shade-sky-picker {
-        border-color: rgba(255, 255, 255, 0.3);
-    }
-
-    .shade-row-darker .shade-row-label {
-        color: rgba(255, 255, 255, 0.8);
-        border-left-color: rgba(255, 255, 255, 0.5);
-    }
-
-    .shade-row-lighter .shade-row-label {
-        color: rgba(255, 255, 255, 0.6);
-        border-left-color: rgba(255, 255, 255, 0.3);
-    }
-
-    .shade-row-percent .shade-row-label {
-        color: rgba(255, 255, 255, 0.4);
-        border-left-color: rgba(255, 255, 255, 0.2);
-    }
-
-    .shade-colors .color-box-label,
-    .shade-percent-value {
-        color: rgba(255, 255, 255, 0.75);
-    }
-
-    .shade-percent-value {
-        color: rgba(255, 255, 255, 0.5);
     }
 }
 

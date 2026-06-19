@@ -179,6 +179,26 @@ const PaletteGenerator = (() => {
         return colors;
     };
 
+    const savePaletteSessionState = () => {
+        if (typeof StateManager === 'undefined') return;
+        StateManager.save('paletteType', currentType);
+        StateManager.save('colorCount', parseInt(currentSize, 10));
+    };
+
+    const applySessionState = (sessionState = {}) => {
+        if (!sessionState || typeof sessionState !== 'object') return;
+        if (typeof sessionState.paletteType === 'string' && PALETTE_TYPES[sessionState.paletteType]) {
+            currentType = sessionState.paletteType;
+        }
+        if (typeof sessionState.colorCount !== 'undefined') {
+            const count = parseInt(sessionState.colorCount, 10);
+            const allowed = [4, 8, 16, 32];
+            if (allowed.includes(count)) {
+                currentSize = String(count);
+            }
+        }
+    };
+
     const getColorPriority = (hex) => {
         const hsl = hexToHsl(hex);
         const isAchromatic = hsl.s < 8 || hsl.l > 98 || hsl.l < 5;
@@ -284,6 +304,7 @@ const PaletteGenerator = (() => {
         typeSelect.addEventListener('change', (e) => {
             currentType = e.target.value;
             regeneratePalette();
+            savePaletteSessionState();
             isOpen = false;
             dropdownWrapper.classList.remove('open');
         });
@@ -337,6 +358,7 @@ const PaletteGenerator = (() => {
                 }
                 lockedMap = newLocked;
                 regeneratePalette();
+                savePaletteSessionState();
             };
             tick.addEventListener('click', handleTickClick);
             tick.addEventListener('keydown', (e) => {
@@ -377,6 +399,7 @@ const PaletteGenerator = (() => {
             }
             lockedMap = newLocked;
             regeneratePalette();
+            savePaletteSessionState();
         });
 
         updateSliderBackground(sizeSlider, currentIndex >= 0 ? currentIndex : 1, sizeValues.length);
@@ -509,11 +532,68 @@ const PaletteGenerator = (() => {
         return [...currentColors];
     };
 
-    const init = () => {
-        if (isInitialized) return;
+    const init = (sessionState = null) => {
+        console.log('PaletteGenerator.init() called with:', sessionState);
+        console.log('isInitialized:', isInitialized);
+        
+        if (isInitialized) {
+            console.log('Already initialized, returning!');
+            return;
+        }
         isInitialized = true;
 
+        if (sessionState) {
+            console.log('Applying session state to PaletteGenerator');
+            if (typeof sessionState.paletteType === 'string' && PALETTE_TYPES[sessionState.paletteType]) {
+                currentType = sessionState.paletteType;
+            }
+            if (typeof sessionState.colorCount !== 'undefined') {
+                const count = parseInt(sessionState.colorCount, 10);
+                const allowed = [4, 8, 16, 32];
+                if (allowed.includes(count)) {
+                    currentSize = String(count);
+                }
+            }
+        }
+
+        console.log('PaletteGenerator state after init:', {
+            currentType,
+            currentSize
+        });
+
         createToolbar();
+
+        const typeSelect = document.getElementById('palette-type-select');
+        if (typeSelect) {
+            typeSelect.value = currentType;
+            typeSelect.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+
+        const sizeSlider = document.getElementById('palette-size-slider');
+        if (sizeSlider) {
+            const sizeValues = [4, 8, 16, 32];
+            const currentIndex = sizeValues.indexOf(parseInt(currentSize));
+            if (currentIndex >= 0) {
+                sizeSlider.value = currentIndex;
+                const updateSliderBackground = (slider, value, max) => {
+                    const percent = (value / (max - 1)) * 100;
+                    slider.style.background = `linear-gradient(to right, 
+                        var(--accent-primary, #f0ad4e) 0%, 
+                        var(--accent-primary, #f0ad4e) ${percent}%,
+                        var(--bg-tertiary, #e0e0e0) ${percent}%,
+                        var(--bg-tertiary, #e0e0e0) 100%
+                    )`;
+                };
+                updateSliderBackground(sizeSlider, currentIndex, sizeValues.length);
+                
+                document.querySelectorAll('.palette-slider-tick').forEach((tick, i) => {
+                    if (i === currentIndex) tick.classList.add('active');
+                    else tick.classList.remove('active');
+                });
+                
+                sizeSlider.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+        }
 
         const primaryColor = getPrimaryColor();
         lastPrimaryColor = primaryColor;
@@ -555,17 +635,23 @@ const PaletteGenerator = (() => {
         }
     };
 
-    return { init, getCurrentColors };
+    return {
+        init,
+        getCurrentColors,
+        setSessionState(sessionState) {
+            applySessionState(sessionState);
+        },
+        getSessionState() {
+            return {
+                paletteType: currentType,
+                colorCount: parseInt(currentSize, 10),
+            };
+        },
+        getState: () => ({
+            currentType,
+            currentSize,
+            isInitialized,
+            colors: currentColors.length
+        })
+    };
 })();
-
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => {
-        if (typeof PaletteGenerator !== 'undefined' && PaletteGenerator.init) {
-            PaletteGenerator.init();
-        }
-    });
-} else {
-    if (typeof PaletteGenerator !== 'undefined' && PaletteGenerator.init) {
-        PaletteGenerator.init();
-    }
-}

@@ -8,9 +8,11 @@ const SaveToolPalette = (() => {
 
         console.log('SaveToolPalette initializing...');
 
-        addSaveButtonToCard('paletteCard', 'Palette');
-        addSaveButtonToCard('shadeCard', 'Shades');
-        addSaveButtonToCard('blendCard', 'Blend');
+        requestAnimationFrame(() => {
+            addSaveButtonToCard('paletteCard', 'Palette');
+            addSaveButtonToCard('shadeCard', 'Shades');
+            addSaveButtonToCard('blendCard', 'Blend');
+        });
 
         document.addEventListener('paletteSaved', () => {
             refreshExploreMode();
@@ -28,10 +30,9 @@ const SaveToolPalette = (() => {
         isRefreshing = true;
         console.log('refreshExploreMode called - trying to refresh saved palettes');
 
-        const exploreContainer = document.getElementById('exploreDisplay');
-        if (exploreContainer && exploreContainer.__exploreDisplay) {
-            if (exploreContainer.__exploreDisplay.refreshSavedPalettes) {
-                exploreContainer.__exploreDisplay.refreshSavedPalettes();
+        if (window.__exploreDisplay) {
+            if (window.__exploreDisplay.refreshSavedPalettes) {
+                window.__exploreDisplay.refreshSavedPalettes();
             }
         }
 
@@ -137,7 +138,7 @@ const SaveToolPalette = (() => {
             return;
         }
 
-        console.log(`Saving ${colors.length} colors from ${toolName}`);
+        console.log(`Opening save dialog for ${colors.length} colors from ${toolName}`);
         openSaveDialog(colors, toolName);
     };
 
@@ -171,49 +172,11 @@ const SaveToolPalette = (() => {
         });
 
         dialog.open();
+        
         dialog.onSaveCallback((paletteData) => {
-            const palette = {
-                id: 'palette_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9),
-                colors: colors,
-                source: source.toLowerCase(),
-                name: paletteData.name || `Untitled ${source} Palette`,
-                description: paletteData.description || '',
-                timestamp: Date.now(),
-            };
-
-            console.log('Saving palette:', palette);
-
-            if (typeof StorageService !== 'undefined') {
-                try {
-                    StorageService.savePalette(palette);
-                    console.log('Palette saved via StorageService');
-                    if (typeof Toast !== 'undefined') {
-                        Toast.success(`${source} palette saved!`, 1500);
-                    }
-                    refreshExploreMode();
-                } catch (error) {
-                    console.error('Failed to save palette:', error);
-                    if (typeof Toast !== 'undefined') {
-                        Toast.error('Failed to save palette', 2000);
-                    }
-                }
-            } else {
-                try {
-                    const saved = localStorage.getItem('monkeyart:palettes');
-                    const palettes = saved ? JSON.parse(saved) : [];
-                    palettes.push(palette);
-                    localStorage.setItem('monkeyart:palettes', JSON.stringify(palettes));
-                    console.log('Palette saved to localStorage');
-                    if (typeof Toast !== 'undefined') {
-                        Toast.success(`${source} palette saved locally!`, 1500);
-                    }
-                    refreshExploreMode();
-                } catch (error) {
-                    console.error('Failed to save palette to localStorage:', error);
-                    if (typeof Toast !== 'undefined') {
-                        Toast.error('Failed to save palette', 2000);
-                    }
-                }
+            console.log('Palette saved via dialog:', paletteData);
+            if (typeof Toast !== 'undefined') {
+                Toast.success(`${source} palette saved!`, 1500);
             }
         });
     };
@@ -223,8 +186,8 @@ const SaveToolPalette = (() => {
 
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
-        setTimeout(() => SaveToolPalette.init(), 500);
+        SaveToolPalette.init();
     });
 } else {
-    setTimeout(() => SaveToolPalette.init(), 500);
+    SaveToolPalette.init();
 }
