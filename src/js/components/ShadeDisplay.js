@@ -1,7 +1,11 @@
 const ShadeDisplay = (() => {
     const container = document.getElementById('shadeDisplay');
     let toolbarCreated = false;
+    let shadeSessionState = {};
     let skyColorPicker = null;
+    let hueShiftCheckbox = null;
+    let skyCheckbox = null;
+    let skyPickerWrapper = null;
 
     if (!container) {
         console.error('ShadeDisplay: DOM element with id "shadeDisplay" not found');
@@ -57,6 +61,7 @@ const ShadeDisplay = (() => {
 
     const init = () => {
         createToolbar();
+        loadShadeState();
 
         if (typeof AppState !== 'undefined') {
             AppState.subscribe((state) => {
@@ -64,6 +69,73 @@ const ShadeDisplay = (() => {
             });
             update(AppState.getState());
         }
+    };
+
+    const loadShadeState = () => {
+        const savedHueShift = shadeSessionState.shadesHueShift !== undefined
+            ? shadeSessionState.shadesHueShift
+            : typeof StateManager !== 'undefined'
+                ? StateManager.get('shadesHueShift')
+                : undefined;
+        const savedSkyLight = shadeSessionState.shadesSkyLight !== undefined
+            ? shadeSessionState.shadesSkyLight
+            : typeof StateManager !== 'undefined'
+                ? StateManager.get('shadesSkyLight')
+                : undefined;
+        const savedSkyColor = shadeSessionState.shadesSkyColor !== undefined
+            ? shadeSessionState.shadesSkyColor
+            : typeof StateManager !== 'undefined'
+                ? StateManager.get('shadesSkyColor')
+                : undefined;
+
+        const useHueShift = typeof savedHueShift === 'boolean' ? savedHueShift : true;
+        const useSkyLight = typeof savedSkyLight === 'boolean' ? savedSkyLight : false;
+        const skyColor = typeof savedSkyColor === 'string' ? savedSkyColor : '#87CEEB';
+
+        if (hueShiftCheckbox) {
+            hueShiftCheckbox.checked = useHueShift;
+        }
+        if (skyCheckbox) {
+            skyCheckbox.checked = useSkyLight;
+        }
+        if (skyPickerWrapper) {
+            skyPickerWrapper.style.display = useSkyLight ? 'flex' : 'none';
+        }
+        if (skyColorPicker) {
+            skyColorPicker.value = skyColor;
+            skyColorPicker.style.backgroundColor = skyColor;
+            skyColorPicker.style.borderColor = skyColor;
+        }
+
+        if (typeof ShadeCalculator !== 'undefined') {
+            ShadeCalculator.setUseHueShift(useHueShift);
+            ShadeCalculator.setUseSkyColor(useSkyLight);
+            ShadeCalculator.setSkyColor(skyColor);
+        }
+    };
+
+    const saveShadeState = () => {
+        if (typeof StateManager === 'undefined') return;
+
+        StateManager.save('shadesHueShift', hueShiftCheckbox?.checked ?? true);
+        StateManager.save('shadesSkyLight', skyCheckbox?.checked ?? false);
+        StateManager.save('shadesSkyColor', skyColorPicker?.value || '#87CEEB');
+    };
+
+    const getSessionState = () => {
+        return {
+            shadesHueShift: hueShiftCheckbox?.checked ?? true,
+            shadesSkyLight: skyCheckbox?.checked ?? false,
+            shadesSkyColor: skyColorPicker?.value || '#87CEEB',
+        };
+    };
+
+    const setSessionState = (state = {}) => {
+        if (typeof state !== 'object' || state === null) return;
+        shadeSessionState = {
+            ...shadeSessionState,
+            ...state,
+        };
     };
 
     const refreshShades = () => {
@@ -85,15 +157,15 @@ const ShadeDisplay = (() => {
         const hueShiftLabel = document.createElement('label');
         hueShiftLabel.className = 'shade-toggle-label';
 
-        const hueShiftCheckbox = document.createElement('input');
-        hueShiftCheckbox.type = 'checkbox';
-        hueShiftCheckbox.className = 'shade-toggle-input';
-        hueShiftCheckbox.checked = true;
+        const hueShiftInput = document.createElement('input');
+        hueShiftInput.type = 'checkbox';
+        hueShiftInput.className = 'shade-toggle-input';
+        hueShiftInput.checked = true;
 
         const hueShiftSpan = document.createElement('span');
         hueShiftSpan.textContent = 'Hue Shift';
 
-        hueShiftLabel.appendChild(hueShiftCheckbox);
+        hueShiftLabel.appendChild(hueShiftInput);
         hueShiftLabel.appendChild(hueShiftSpan);
         hueShiftWrapper.appendChild(hueShiftLabel);
 
@@ -103,21 +175,21 @@ const ShadeDisplay = (() => {
         const skyLabel = document.createElement('label');
         skyLabel.className = 'shade-toggle-label';
 
-        const skyCheckbox = document.createElement('input');
-        skyCheckbox.type = 'checkbox';
-        skyCheckbox.className = 'shade-toggle-input';
-        skyCheckbox.checked = false;
+        const skyInput = document.createElement('input');
+        skyInput.type = 'checkbox';
+        skyInput.className = 'shade-toggle-input';
+        skyInput.checked = false;
 
         const skySpan = document.createElement('span');
         skySpan.textContent = 'Sky Light';
 
-        skyLabel.appendChild(skyCheckbox);
+        skyLabel.appendChild(skyInput);
         skyLabel.appendChild(skySpan);
         skyWrapper.appendChild(skyLabel);
 
-        const skyPickerWrapper = document.createElement('div');
-        skyPickerWrapper.className = 'shade-sky-picker-wrapper';
-        skyPickerWrapper.style.display = 'none';
+        const skyPickerWrapperEl = document.createElement('div');
+        skyPickerWrapperEl.className = 'shade-sky-picker-wrapper';
+        skyPickerWrapperEl.style.display = 'none';
 
         const skyColorLabel = document.createElement('span');
 
@@ -133,12 +205,16 @@ const ShadeDisplay = (() => {
         skyColorPicker.style.padding = '0';
         skyColorPicker.style.border = '2px solid #87CEEB';
 
-        skyPickerWrapper.appendChild(skyColorPicker);
+        skyPickerWrapperEl.appendChild(skyColorPicker);
+        hueShiftCheckbox = hueShiftInput;
+        skyCheckbox = skyInput;
+        skyPickerWrapper = skyPickerWrapperEl;
 
         hueShiftCheckbox.addEventListener('change', (e) => {
             if (typeof ShadeCalculator !== 'undefined') {
                 ShadeCalculator.setUseHueShift(e.target.checked);
                 refreshShades();
+                saveShadeState();
             }
         });
 
@@ -147,6 +223,7 @@ const ShadeDisplay = (() => {
                 ShadeCalculator.setUseSkyColor(e.target.checked);
                 skyPickerWrapper.style.display = e.target.checked ? 'flex' : 'none';
                 refreshShades();
+                saveShadeState();
             }
         });
 
@@ -156,6 +233,7 @@ const ShadeDisplay = (() => {
                 skyColorPicker.style.backgroundColor = e.target.value;
                 skyColorPicker.style.borderColor = e.target.value;
                 refreshShades();
+                saveShadeState();
             }
         });
 
@@ -164,6 +242,7 @@ const ShadeDisplay = (() => {
                 ShadeCalculator.setSkyColor(e.target.value);
                 skyColorPicker.style.backgroundColor = e.target.value;
                 skyColorPicker.style.borderColor = e.target.value;
+                saveShadeState();
             }
         });
 
@@ -359,7 +438,7 @@ const ShadeDisplay = (() => {
         return colors;
     };
 
-    return { init, getCurrentColors };
+    return { init, getCurrentColors, getSessionState, setSessionState };
 })();
 
 if (document.readyState === 'loading') {

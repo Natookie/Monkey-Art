@@ -1,9 +1,14 @@
+/**
+ * ExploreDisplay - Main Explore Mode component
+ * Displays Library Palette browser, Saved Palettes (using SavedPalettesList), and Color Classes
+ */
 class ExploreDisplay {
     constructor(options = {}) {
-        this.id = options.id || `explore-display-${Math.random().toString(36).substr(2, 9)}`;
+        this.id = options.id || `explore-display-${Math.random().toString(36).substring(2, 9)}`;
         this.palette = null;
         this.savedPalettes = [];
         this.colorClassLibrary = null;
+        this.savedListComponent = null;
 
         this.allPalettes = [];
         this.filteredPalettes = [];
@@ -13,6 +18,18 @@ class ExploreDisplay {
         this.searchQuery = '';
         this.visibleCategoriesCount = 10;
         this.expandedCategories = false;
+
+        if (options.sessionState) {
+            if (typeof options.sessionState.exploreCategory === 'string') {
+                this.activeCategory = options.sessionState.exploreCategory;
+            }
+            if (typeof options.sessionState.exploreSearch === 'string') {
+                this.searchQuery = options.sessionState.exploreSearch;
+            }
+            if (typeof options.sessionState.explorePage === 'number' && options.sessionState.explorePage >= 1) {
+                this.currentPage = options.sessionState.explorePage;
+            }
+        }
 
         this._callbacks = {
             onSwatchClick: null,
@@ -30,6 +47,9 @@ class ExploreDisplay {
 
         this.loadLibraryPalettes();
         this.createElements();
+        if (this.activeCategory !== 'all' || this.searchQuery.length > 0 || this.currentPage !== 1) {
+            this.applyFilters(true);
+        }
         this.loadSavedPalettes();
         this.setupHashListener();
         this.setupNavigationLinks();
@@ -442,6 +462,15 @@ class ExploreDisplay {
         this.filterContainer.appendChild(searchWrapper);
         container.appendChild(this.filterContainer);
 
+        const searchInput = this.filterContainer.querySelector('#exploreSearchInput');
+        const clearBtn = this.filterContainer.querySelector('#exploreClearSearchBtn');
+        if (searchInput) {
+            searchInput.value = this.searchQuery || '';
+        }
+        if (clearBtn) {
+            clearBtn.style.display = this.searchQuery.length > 0 ? 'flex' : 'none';
+        }
+
         this.attachFilterEvents();
     }
 
@@ -456,10 +485,15 @@ class ExploreDisplay {
             const searchInput = document.getElementById('exploreSearchInput');
             if (searchInput) {
                 searchInput.value = '';
-                document.getElementById('exploreClearSearchBtn').style.display = 'none';
+                const clearBtn = document.getElementById('exploreClearSearchBtn');
+                if (clearBtn) {
+                    clearBtn.style.display = 'none';
+                }
             }
+            this.currentPage = 1;
             this.applyFilters();
             this.updateActivePill();
+            this.saveSessionState();
         });
         return pill;
     }
@@ -487,7 +521,6 @@ class ExploreDisplay {
                 }
                 
                 newSearchInput.addEventListener('input', (e) => {
-                    console.log('Search input changed:', e.target.value);
                     this.searchQuery = e.target.value.toLowerCase();
                     
                     const clearBtnEl = document.getElementById('exploreClearSearchBtn');
@@ -497,6 +530,7 @@ class ExploreDisplay {
                     
                     this.currentPage = 1;
                     this.applyFilters();
+                    this.saveSessionState();
                 });
             } else {
                 console.warn('Search input not found in DOM');
@@ -517,13 +551,14 @@ class ExploreDisplay {
                         newClearBtn.style.display = 'none';
                         this.currentPage = 1;
                         this.applyFilters();
+                        this.saveSessionState();
                     }
                 });
             }
         }, 100);
     }
 
-    applyFilters() {
+    applyFilters(preservePage = false) {
         let results = [...this.allPalettes];
         if (this.activeCategory !== 'all') {
             results = results.filter(p => p.category === this.activeCategory);
@@ -543,7 +578,9 @@ class ExploreDisplay {
         }
 
         this.filteredPalettes = results;
-        this.currentPage = 1;
+        if (!preservePage) {
+            this.currentPage = 1;
+        }
         this.updateCategoryCounts();
         this.renderGrid();
     }
@@ -553,6 +590,21 @@ class ExploreDisplay {
         if (countBadge) {
             countBadge.textContent = this.filteredPalettes.length;
         }
+    }
+
+    getSessionState() {
+        return {
+            exploreCategory: this.activeCategory,
+            exploreSearch: this.searchQuery,
+            explorePage: this.currentPage,
+        };
+    }
+
+    saveSessionState() {
+        if (typeof StateManager === 'undefined') return;
+        StateManager.save('exploreCategory', this.activeCategory);
+        StateManager.save('exploreSearch', this.searchQuery);
+        StateManager.save('explorePage', this.currentPage);
     }
 
     buildPaletteGrid(container) {
@@ -570,6 +622,9 @@ class ExploreDisplay {
     renderGrid() {
         if (!this.paletteGridContainer) return;
 
+        const totalPages = Math.max(1, Math.ceil(this.filteredPalettes.length / this.itemsPerPage));
+        if (this.currentPage < 1) this.currentPage = 1;
+        if (this.currentPage > totalPages) this.currentPage = totalPages;
         const start = (this.currentPage - 1) * this.itemsPerPage;
         const end = start + this.itemsPerPage;
         const pagePalettes = this.filteredPalettes.slice(start, end);
@@ -713,7 +768,7 @@ class ExploreDisplay {
             this._callbacks.onSavePalette(palette);
         } else {
             const paletteToSave = {
-                id: 'palette_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9),
+                id: 'palette_' + Date.now() + '_' + Math.random().toString(36).substring(2, 9),
                 name: palette.name || 'Palette ' + new Date().toLocaleString(),
                 colors: palette.colors,
                 source: 'Explore',
@@ -787,6 +842,7 @@ class ExploreDisplay {
             if (this.currentPage > 1) {
                 this.currentPage--;
                 this.renderGrid();
+                this.saveSessionState();
             }
         });
         controlsLeft.appendChild(prevBtn);
@@ -810,6 +866,7 @@ class ExploreDisplay {
                 if (i >= 1 && i <= totalPages) {
                     this.currentPage = i;
                     this.renderGrid();
+                    this.saveSessionState();
                 }
             });
             pageNumbers.appendChild(pageBtn);
@@ -826,6 +883,7 @@ class ExploreDisplay {
             if (this.currentPage < totalPages) {
                 this.currentPage++;
                 this.renderGrid();
+                this.saveSessionState();
             }
         });
         controlsLeft.appendChild(nextBtn);
@@ -865,12 +923,48 @@ class ExploreDisplay {
 
         this.savedPalettesGrid = document.createElement('div');
         this.savedPalettesGrid.className = 'saved-palettes-grid';
-        content.appendChild(this.savedPalettesGrid);
+        
+        if (typeof SavedPalettesList !== 'undefined') {
+            this.savedListComponent = new SavedPalettesList({
+                onPaletteSelect: (palette) => {
+                    if (this._callbacks.onUsePalette) {
+                        this._callbacks.onUsePalette(palette.colors);
+                    } else {
+                        const primaryColor = palette.colors[0];
+                        const primaryInput = document.getElementById('primaryColorInput');
+                        if (primaryInput) {
+                            primaryInput.value = primaryColor;
+                            primaryInput.dispatchEvent(new Event('input', { bubbles: true }));
+                        }
+                        const toolsBtn = document.querySelector('.mode-btn[data-mode="Tools"]');
+                        if (toolsBtn && !toolsBtn.classList.contains('active')) {
+                            toolsBtn.click();
+                        }
+                    }
+                },
+                editableNames: true,
+                showDate: true,
+                maxSwatches: 5,
+                variant: 'full'
+            });
+            this.savedListComponent.loadFromStorage();
+            this.savedPalettesGrid.appendChild(this.savedListComponent.getElement());
+        } else {
+            this.savedPalettesGrid.innerHTML = `
+                <div class="empty-state-icon">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <p>SavedPalettesList component not loaded</p>
+                </div>
+            `;
+        }
 
+        content.appendChild(this.savedPalettesGrid);
         section.appendChild(header);
         section.appendChild(content);
         this.container.appendChild(section);
         this.savedSection = section;
+
+        this.updateSavedCount();
     }
 
     createColorClassesSection() {
@@ -941,450 +1035,40 @@ class ExploreDisplay {
     }
 
     loadSavedPalettes() {
-        if (typeof StorageService !== 'undefined') {
-            this.savedPalettes = StorageService.getAllPalettes();
+        if (this.savedListComponent) {
+            this.savedListComponent.loadFromStorage();
+            this.updateSavedCount();
         } else {
-            const saved = localStorage.getItem('monkeyart:palettes');
-            this.savedPalettes = saved ? JSON.parse(saved) : [];
-        }
-
-        const countBadge = this.savedSection?.querySelector('.explore-section-count');
-        if (countBadge) countBadge.textContent = this.savedPalettes.length;
-
-        this.renderSavedPalettes();
-    }
-
-    truncateText(text, maxLength = 55) {
-        if (text.length <= maxLength) return text;
-        return text.substring(0, maxLength) + '...';
-    }
-
-    createEditableName(palette, item) {
-        const nameContainer = document.createElement('div');
-        nameContainer.className = 'saved-palette-name-container';
-
-        const editBtn = document.createElement('button');
-        editBtn.className = 'saved-palette-edit-btn';
-        editBtn.innerHTML = '<i class="fas fa-pencil-alt"></i>';
-        editBtn.title = 'Edit palette name';
-
-        const nameSpan = document.createElement('span');
-        nameSpan.className = 'saved-palette-name';
-        nameSpan.textContent = this.truncateText(palette.name || 'Untitled');
-        nameSpan.title = palette.name || 'Untitled';
-        nameSpan.setAttribute('contenteditable', 'false');
-
-        let isEditing = false;
-
-        const startEditing = () => {
-            if (isEditing) return;
-
-            isEditing = true;
-            editBtn.style.color = '#FFD700';
-            nameSpan.setAttribute('contenteditable', 'true');
-            nameSpan.focus();
-
-            const range = document.createRange();
-            const selection = window.getSelection();
-            range.selectNodeContents(nameSpan);
-            selection.removeAllRanges();
-            selection.addRange(range);
-        };
-
-        const saveEditing = () => {
-            if (!isEditing) return;
-
-            let newName = nameSpan.textContent.trim();
-            if (newName.length === 0) newName = 'Untitled';
-
-            if (newName.length > 55) {
-                newName = newName.substring(0, 55) + '...';
-            }
-
-            if (newName !== palette.name) {
-                palette.name = newName;
-                nameSpan.textContent = this.truncateText(newName);
-                nameSpan.title = newName;
-
-                if (typeof StorageService !== 'undefined') {
-                    StorageService.updatePalette(palette.id, { name: newName });
-                } else {
-                    const saved = localStorage.getItem('monkeyart:palettes');
-                    const palettes = saved ? JSON.parse(saved) : [];
-                    const index = palettes.findIndex((p) => p.id === palette.id);
-                    if (index !== -1) {
-                        palettes[index].name = newName;
-                        localStorage.setItem('monkeyart:palettes', JSON.stringify(palettes));
-                    }
-                }
-
-                if (typeof Toast !== 'undefined') {
-                    Toast.success('Name updated!', 1500);
-                }
+            if (typeof StorageService !== 'undefined') {
+                this.savedPalettes = StorageService.getAllPalettes();
             } else {
-                nameSpan.textContent = this.truncateText(palette.name);
+                const saved = localStorage.getItem('monkeyart:palettes');
+                this.savedPalettes = saved ? JSON.parse(saved) : [];
             }
-
-            nameSpan.setAttribute('contenteditable', 'false');
-            editBtn.style.color = '';
-            isEditing = false;
-        };
-
-        nameSpan.addEventListener('click', startEditing);
-        nameSpan.addEventListener('blur', saveEditing);
-        nameSpan.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                nameSpan.blur();
-            }
-        });
-
-        editBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            startEditing();
-        });
-
-        nameContainer.appendChild(editBtn);
-        nameContainer.appendChild(nameSpan);
-
-        return nameContainer;
-    }
-
-    renderSavedPalettes() {
-        if (!this.savedPalettesGrid) return;
-
-        this.savedPalettesGrid.innerHTML = '';
-
-        if (this.savedPalettes.length === 0) {
-            const emptyState = document.createElement('div');
-            emptyState.className = 'empty-state-icon';
-            emptyState.innerHTML = `
-                <i class="fas fa-inbox"></i>
-                <p>No saved palettes yet</p>
-                <p style="font-size: 11px; margin-top: 8px;">Save a palette from Library Palette section</p>
-            `;
-            this.savedPalettesGrid.appendChild(emptyState);
-            return;
+            this.updateSavedCount();
         }
-
-        const sorted = [...this.savedPalettes].sort(
-            (a, b) => (b.timestamp || 0) - (a.timestamp || 0),
-        );
-
-        sorted.forEach((palette) => {
-            const item = document.createElement('div');
-            item.className = 'saved-palette-item';
-            item.setAttribute('data-palette-id', palette.id);
-
-            const header = document.createElement('div');
-            header.className = 'saved-palette-header';
-
-            const nameContainer = this.createEditableName(palette, item);
-
-            const headerRight = document.createElement('div');
-            headerRight.className = 'saved-palette-header-right';
-
-            const dateSpan = document.createElement('span');
-            dateSpan.className = 'saved-palette-date';
-            dateSpan.textContent = palette.timestamp
-                ? new Date(palette.timestamp).toLocaleDateString()
-                : '';
-
-            const editColorsBtn = document.createElement('button');
-            editColorsBtn.className = 'saved-palette-edit-colors-btn';
-            editColorsBtn.innerHTML = '<i class="fas fa-edit"></i>';
-            editColorsBtn.title = 'Edit colors';
-
-            let isEditingColors = false;
-            let colorPickerContainer = null;
-
-            editColorsBtn.addEventListener('click', (e) => {
-                e.stopPropagation();
-
-                if (isEditingColors) {
-                    const newColors = [];
-                    const hexInputs =
-                        colorPickerContainer.querySelectorAll('.color-edit-input-hex');
-                    hexInputs.forEach((input) => {
-                        if (input.value) newColors.push(input.value);
-                    });
-
-                    if (
-                        newColors.length > 0 &&
-                        JSON.stringify(newColors) !== JSON.stringify(palette.colors)
-                    ) {
-                        palette.colors = newColors;
-
-                        if (typeof StorageService !== 'undefined') {
-                            StorageService.updatePalette(palette.id, { colors: newColors });
-                        } else {
-                            const saved = localStorage.getItem('monkeyart:palettes');
-                            const palettes = saved ? JSON.parse(saved) : [];
-                            const index = palettes.findIndex((p) => p.id === palette.id);
-                            if (index !== -1) {
-                                palettes[index].colors = newColors;
-                                localStorage.setItem(
-                                    'monkeyart:palettes',
-                                    JSON.stringify(palettes),
-                                );
-                            }
-                        }
-
-                        if (typeof Toast !== 'undefined') {
-                            Toast.success('Colors updated!', 1500);
-                        }
-
-                        this.renderSavedPaletteColors(item, palette);
-                    }
-
-                    colorPickerContainer.remove();
-                    editColorsBtn.innerHTML = '<i class="fas fa-edit"></i>';
-                    editColorsBtn.title = 'Edit colors';
-                    isEditingColors = false;
-                } else {
-                    isEditingColors = true;
-                    editColorsBtn.innerHTML = '<i class="fas fa-check"></i>';
-                    editColorsBtn.title = 'Save colors';
-
-                    colorPickerContainer = document.createElement('div');
-                    colorPickerContainer.className = 'color-edit-container';
-
-                    palette.colors.forEach((color, index) => {
-                        const colorRow = document.createElement('div');
-                        colorRow.className = 'color-edit-row';
-
-                        const colorSwatch = document.createElement('div');
-                        colorSwatch.className = 'color-edit-picker';
-                        colorSwatch.style.backgroundColor = color;
-                        colorSwatch.style.width = '45px';
-                        colorSwatch.style.height = '45px';
-                        colorSwatch.style.borderRadius = '6px';
-                        colorSwatch.style.cursor = 'pointer';
-                        colorSwatch.style.border = '1px solid var(--border-color, #3a3a3a)';
-
-                        const hiddenColorInput = document.createElement('input');
-                        hiddenColorInput.type = 'color';
-                        hiddenColorInput.value = color;
-                        hiddenColorInput.style.display = 'none';
-
-                        const hexInput = document.createElement('input');
-                        hexInput.type = 'text';
-                        hexInput.value = color.toUpperCase();
-                        hexInput.className = 'color-edit-input-hex';
-
-                        colorSwatch.addEventListener('click', () => {
-                            hiddenColorInput.click();
-                        });
-
-                        hiddenColorInput.addEventListener('input', (e) => {
-                            const newColor = e.target.value;
-                            colorSwatch.style.backgroundColor = newColor;
-                            hexInput.value = newColor.toUpperCase();
-                        });
-
-                        hexInput.addEventListener('input', (e) => {
-                            let hex = e.target.value;
-                            if (!hex.startsWith('#')) hex = '#' + hex;
-                            if (/^#[0-9A-Fa-f]{6}$/i.test(hex)) {
-                                colorSwatch.style.backgroundColor = hex;
-                                hiddenColorInput.value = hex;
-                            }
-                        });
-
-                        const removeBtn = document.createElement('button');
-                        removeBtn.innerHTML = '<i class="fas fa-trash"></i>';
-                        removeBtn.className = 'color-edit-remove';
-                        removeBtn.addEventListener('click', () => {
-                            colorRow.remove();
-                        });
-
-                        colorRow.appendChild(colorSwatch);
-                        colorRow.appendChild(hiddenColorInput);
-                        colorRow.appendChild(hexInput);
-                        colorRow.appendChild(removeBtn);
-                        colorPickerContainer.appendChild(colorRow);
-                    });
-
-                    const addBtn = document.createElement('button');
-                    addBtn.className = 'btn btn-small btn-secondary color-edit-add';
-                    addBtn.innerHTML = '<i class="fas fa-plus"></i> Add Color';
-                    addBtn.addEventListener('click', () => {
-                        const colorRow = document.createElement('div');
-                        colorRow.className = 'color-edit-row';
-
-                        const colorSwatch = document.createElement('div');
-                        colorSwatch.className = 'color-edit-picker';
-                        colorSwatch.style.backgroundColor = '#FF0000';
-                        colorSwatch.style.width = '45px';
-                        colorSwatch.style.height = '45px';
-                        colorSwatch.style.borderRadius = '6px';
-                        colorSwatch.style.cursor = 'pointer';
-                        colorSwatch.style.border = '1px solid var(--border-color, #3a3a3a)';
-
-                        const hiddenColorInput = document.createElement('input');
-                        hiddenColorInput.type = 'color';
-                        hiddenColorInput.value = '#FF0000';
-                        hiddenColorInput.style.display = 'none';
-
-                        const hexInput = document.createElement('input');
-                        hexInput.type = 'text';
-                        hexInput.value = '#FF0000';
-                        hexInput.className = 'color-edit-input-hex';
-
-                        colorSwatch.addEventListener('click', () => {
-                            hiddenColorInput.click();
-                        });
-
-                        hiddenColorInput.addEventListener('input', (e) => {
-                            const newColor = e.target.value;
-                            colorSwatch.style.backgroundColor = newColor;
-                            hexInput.value = newColor.toUpperCase();
-                        });
-
-                        hexInput.addEventListener('input', (e) => {
-                            let hex = e.target.value;
-                            if (!hex.startsWith('#')) hex = '#' + hex;
-                            if (/^#[0-9A-Fa-f]{6}$/i.test(hex)) {
-                                colorSwatch.style.backgroundColor = hex;
-                                hiddenColorInput.value = hex;
-                            }
-                        });
-
-                        const removeBtn = document.createElement('button');
-                        removeBtn.innerHTML = '<i class="fas fa-trash"></i>';
-                        removeBtn.className = 'color-edit-remove';
-                        removeBtn.addEventListener('click', () => {
-                            colorRow.remove();
-                        });
-
-                        colorRow.appendChild(colorSwatch);
-                        colorRow.appendChild(hiddenColorInput);
-                        colorRow.appendChild(hexInput);
-                        colorRow.appendChild(removeBtn);
-
-                        colorPickerContainer.insertBefore(colorRow, addBtn);
-                    });
-
-                    colorPickerContainer.appendChild(addBtn);
-
-                    const colorsDiv = item.querySelector('.saved-palette-colors');
-                    colorsDiv.parentNode.insertBefore(colorPickerContainer, colorsDiv.nextSibling);
-                }
-            });
-
-            const deleteBtn = document.createElement('button');
-            deleteBtn.className = 'saved-palette-delete-btn';
-            deleteBtn.innerHTML = '<i class="fas fa-trash"></i>';
-            deleteBtn.title = 'Delete palette';
-
-            let deleteState = 'idle';
-            let confirmTimeout = null;
-
-            deleteBtn.addEventListener('click', (e) => {
-                e.stopPropagation();
-
-                if (deleteState === 'idle') {
-                    deleteState = 'confirm';
-                    deleteBtn.innerHTML = '<i class="fas fa-exclamation-triangle"></i>';
-                    deleteBtn.classList.add('confirm-mode');
-                    deleteBtn.title = 'Click again to confirm delete';
-
-                    const confirmText = document.createElement('span');
-                    confirmText.className = 'delete-confirm-text';
-                    confirmText.textContent = 'Click again';
-                    deleteBtn.appendChild(confirmText);
-
-                    confirmTimeout = setTimeout(() => {
-                        if (deleteState === 'confirm') {
-                            deleteState = 'idle';
-                            deleteBtn.innerHTML = '<i class="fas fa-trash"></i>';
-                            deleteBtn.classList.remove('confirm-mode');
-                            deleteBtn.title = 'Delete palette';
-                            const textSpan = deleteBtn.querySelector('.delete-confirm-text');
-                            if (textSpan) textSpan.remove();
-                        }
-                    }, 3000);
-                } else if (deleteState === 'confirm') {
-                    if (confirmTimeout) clearTimeout(confirmTimeout);
-
-                    item.style.backgroundColor = 'var(--error-light, #3a1a1a)';
-                    item.style.borderColor = 'var(--error, #f87171)';
-
-                    setTimeout(async () => {
-                        if (typeof StorageService !== 'undefined') {
-                            StorageService.deletePalette(palette.id);
-                        } else {
-                            const saved = localStorage.getItem('monkeyart:palettes');
-                            const palettes = saved ? JSON.parse(saved) : [];
-                            const filtered = palettes.filter((p) => p.id !== palette.id);
-                            localStorage.setItem('monkeyart:palettes', JSON.stringify(filtered));
-                        }
-                        this.loadSavedPalettes();
-                        if (typeof Toast !== 'undefined') {
-                            Toast.success('Palette deleted', 1500);
-                        }
-                        document.dispatchEvent(new Event('paletteDeleted'));
-                    }, 150);
-                }
-            });
-
-            deleteBtn.addEventListener('mouseleave', () => {
-                if (deleteState === 'confirm' && confirmTimeout) {
-                    clearTimeout(confirmTimeout);
-                    deleteState = 'idle';
-                    deleteBtn.innerHTML = '<i class="fas fa-trash"></i>';
-                    deleteBtn.classList.remove('confirm-mode');
-                    deleteBtn.title = 'Delete palette';
-                    const textSpan = deleteBtn.querySelector('.delete-confirm-text');
-                    if (textSpan) textSpan.remove();
-                }
-            });
-
-            headerRight.appendChild(dateSpan);
-            headerRight.appendChild(editColorsBtn);
-            headerRight.appendChild(deleteBtn);
-
-            header.appendChild(nameContainer);
-            header.appendChild(headerRight);
-
-            const colorsDiv = document.createElement('div');
-            colorsDiv.className = 'saved-palette-colors';
-
-            item.appendChild(header);
-            item.appendChild(colorsDiv);
-
-            this.renderSavedPaletteColors(item, palette);
-
-            this.savedPalettesGrid.appendChild(item);
-        });
     }
 
-    renderSavedPaletteColors(item, palette) {
-        const colorsDiv = item.querySelector('.saved-palette-colors');
-        if (!colorsDiv) return;
+    updateSavedCount() {
+        const countBadge = this.savedSection?.querySelector('.explore-section-count');
+        if (countBadge) {
+            let count = 0;
+            if (this.savedListComponent) {
+                count = this.savedListComponent.palettes.length;
+            } else {
+                count = this.savedPalettes.length;
+            }
+            countBadge.textContent = count;
+        }
+    }
 
-        colorsDiv.innerHTML = '';
-        colorsDiv.style.display = 'flex';
-        colorsDiv.style.flexWrap = 'wrap';
-        colorsDiv.style.gap = '8px';
-        colorsDiv.style.width = '100%';
-
-        palette.colors.forEach((color) => {
-            const swatch = document.createElement('div');
-            swatch.className = 'saved-palette-swatch';
-            swatch.style.backgroundColor = color;
-            swatch.style.width = '40px';
-            swatch.style.height = '40px';
-            swatch.style.borderRadius = '6px';
-            swatch.style.cursor = 'pointer';
-            swatch.style.border = '1px solid var(--border-color, #3a3a3a)';
-            swatch.title = color;
-            swatch.addEventListener('click', (e) => {
-                e.stopPropagation();
-                this.handleSwatchClick(color);
-            });
-            colorsDiv.appendChild(swatch);
-        });
+    refreshSavedPalettes() {
+        if (this.savedListComponent) {
+            this.savedListComponent.refresh();
+            this.updateSavedCount();
+        } else {
+            this.loadSavedPalettes();
+        }
     }
 
     async handleSwatchClick(hex) {
@@ -1405,10 +1089,6 @@ class ExploreDisplay {
         }
     }
 
-    refreshSavedPalettes() {
-        this.loadSavedPalettes();
-    }
-
     getElement() {
         return this.container;
     }
@@ -1416,6 +1096,9 @@ class ExploreDisplay {
     destroy() {
         if (this.colorClassLibrary) {
             this.colorClassLibrary.destroy();
+        }
+        if (this.savedListComponent) {
+            this.savedListComponent.destroy();
         }
         if (this.container && this.container.parentNode) {
             this.container.parentNode.removeChild(this.container);

@@ -8,6 +8,8 @@
     min-height: 48px;
     align-items: center;
     justify-content: space-between;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-color, #e0e0e0);
 }
 
 .toolbar-left {
@@ -430,40 +432,6 @@
     
     .palette-regenerate-btn {
         height: 36px;
-    }
-}
-
-@media (prefers-color-scheme: dark) {
-    .palette-toolbar {
-        background: rgba(255, 255, 255, 0.06);
-    }
-    .palette-type-select {
-        background: #2a2a2a;
-        border-color: rgba(255, 255, 255, 0.2);
-        color: #fff;
-    }
-    .palette-type-select option {
-        background: #2a2a2a;
-    }
-    .palette-regenerate-btn {
-        background: #2a2a2a;
-        border-color: rgba(255, 255, 255, 0.2);
-        color: #fff;
-    }
-    .color-box-label {
-        color: rgba(255, 255, 255, 0.8);
-    }
-    .color-box-swatch {
-        border-color: #444;
-    }
-    .palette-slider-tick {
-        color: rgba(255, 255, 255, 0.5);
-    }
-    .palette-slider-tick.active {
-        color: #f0ad4e;
-    }
-    .dropdown-arrow {
-        color: rgba(255, 255, 255, 0.5);
     }
 }
 

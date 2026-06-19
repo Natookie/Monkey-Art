@@ -20,6 +20,7 @@
     <link rel="stylesheet" href="src/styles/palette-display.css">
     <link rel="stylesheet" href="src/styles/shade-display.css">
     <link rel="stylesheet" href="src/styles/blend-display.css">
+    <link rel="stylesheet" href="src/styles/save-display.css">
     <link rel="stylesheet" href="src/styles/explore-display.css">
     <link rel="stylesheet" href="src/styles/explore-mode.css">
     <link rel="stylesheet" href="src/styles/toast.css">
@@ -200,8 +201,8 @@
                     <!-- Saved Palettes Tool Card -->
                     <div id="savedPalettesCard" class="tool-card" role="region">
                         <div class="tool-header">
-                            <i class="fas fa-bookmark tool-icon" aria-hidden="true"></i>
-                            <h2 class="tool-title">Saved</h2>
+                            <i class="fas fa-eye-dropper tool-icon" aria-hidden="true"></i>
+                            <h2 class="tool-title">Palette Builder</h2>
                         </div>
                         <div id="savedPalettesList" class="tool-content"></div>
                     </div>
@@ -245,6 +246,7 @@
     <script src="src/js/services/PaletteService.js" defer></script>
     <script src="src/js/services/ClipboardService.js" defer></script>
     <script src="src/js/services/ExploreService.js" defer></script>
+    <script src="src/js/stateManager.js" defer></script>
     
     <!-- Data -->
     <script src="src/data/paletteLibrary.js" defer></script>
@@ -265,8 +267,7 @@
     <script src="src/js/components/ModeToggle.js" defer></script>
     <script src="src/js/components/ToolCard.js" defer></script>
     <script src="src/js/components/ColorInputGroup.js" defer></script>
-    <script src="src/js/components/SavePaletteInput.js" defer></script>
-    <script src="src/js/components/ImageUpload.js" defer></script>
+    <script src="src/js/components/SaveDisplay.js" defer></script>
     <script src="src/js/components/SaveToolPalette.js" defer></script>
     <script src="src/js/components/StorageWarning.js" defer></script>
 

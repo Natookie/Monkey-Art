@@ -146,7 +146,7 @@ html {
 }
 
 body {
-    background-color: var(--bg-primary);
+    background-color: lime;
     color: var(--text-primary);
     font-family: var(--font-family-primary);
     font-size: var(--font-size-base);
@@ -156,7 +156,10 @@ body {
 }
 
 #app {
-    background-color: var(--bg-primary);
+    background-color: #1a1a1a;
+    opacity: 1;
+    background-image:  linear-gradient(#171717 4px, transparent 4px), linear-gradient(to right, #171717 4px, #1a1a1a 4px);
+    background-size: 80px 80px;
 }
 
 .workspace-container {
