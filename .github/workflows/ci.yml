@@ -23,7 +23,7 @@ jobs:
         run: test -d src/styles
 
       - name: Verify scripts
-        run: test -d src/js
+        run: test -f src/app.js
 
       - name: Verify data files
         run: test -d src/data
