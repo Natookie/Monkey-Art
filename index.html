@@ -7,27 +7,24 @@
     <link rel="icon" type="image/png" sizes="32x32" href="misc/readme-assets/LogoLol.png">
 
     <!-- Stylesheets -->
-    <link rel="stylesheet" href="src/styles/theme.css">
-    <link rel="stylesheet" href="src/styles/layout.css">
-    <link rel="stylesheet" href="src/styles/components.css">
-    <link rel="stylesheet" href="src/styles/mode-panel.css">
-    <link rel="stylesheet" href="src/styles/bento-grid.css">
-    <link rel="stylesheet" href="src/styles/glassmorphism.css">
-    <link rel="stylesheet" href="src/styles/accessibility.css">
-    <link rel="stylesheet" href="src/styles/color-input.css">
-    <link rel="stylesheet" href="src/styles/color-box-drag.css">
-    <link rel="stylesheet" href="src/styles/error-message.css">
-    <link rel="stylesheet" href="src/styles/palette-display.css">
-    <link rel="stylesheet" href="src/styles/shade-display.css">
-    <link rel="stylesheet" href="src/styles/blend-display.css">
-    <link rel="stylesheet" href="src/styles/save-display.css">
-    <link rel="stylesheet" href="src/styles/explore-display.css">
-    <link rel="stylesheet" href="src/styles/explore-mode.css">
-    <link rel="stylesheet" href="src/styles/toast.css">
-    <link rel="stylesheet" href="src/styles/dialog.css">
-    <link rel="stylesheet" href="src/styles/saved-palettes-list.css">
-    <link rel="stylesheet" href="src/styles/save-palette-btn.css">
-    <link rel="stylesheet" href="src/styles/color-class-library.css">
+    <link rel="stylesheet" href="src/styles/themes/theme.css">
+    <link rel="stylesheet" href="src/styles/layout/layout.css">
+    <link rel="stylesheet" href="src/styles/utilities/components.css">
+    <link rel="stylesheet" href="src/styles/layout/bento-grid.css">
+    <link rel="stylesheet" href="src/styles/base/accessibility.css">
+    <link rel="stylesheet" href="src/styles/components/color-input.css">
+    <link rel="stylesheet" href="src/styles/components/color-box.css">
+    <link rel="stylesheet" href="src/styles/components/palette-display.css">
+    <link rel="stylesheet" href="src/styles/components/shade-display.css">
+    <link rel="stylesheet" href="src/styles/components/blend-display.css">
+    <link rel="stylesheet" href="src/styles/components/save-display.css">
+    <link rel="stylesheet" href="src/styles/components/explore-display.css">
+    <link rel="stylesheet" href="src/styles/components/explore-mode.css">
+    <link rel="stylesheet" href="src/styles/utilities/toast.css">
+    <link rel="stylesheet" href="src/styles/components/dialog.css">
+    <link rel="stylesheet" href="src/styles/components/saved-palettes-list.css">
+    <link rel="stylesheet" href="src/styles/components/save-palette-btn.css">
+    <link rel="stylesheet" href="src/styles/components/color-class-library.css">
     
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
@@ -61,7 +58,7 @@
                         value="#FFD700"
                     >
 
-                    <!-- Primary HSL Controls  -->
+                    <!-- Primary HSV Controls -->
                     <div id="primaryColorControls" class="color-controls-container">
                         <!-- 2D Color Picker -->
                         <div class="color-preview-area">
@@ -70,37 +67,34 @@
                             </div>
                         </div>
                         
-                        <!-- HSL Sliders -->
-                        <div class="hsl-sliders-group">
-                            <div class="hsl-slider-container">
-                                <div class="hsl-slider-label">
+                        <!-- HSV Sliders -->
+                        <div class="hsv-sliders-group">
+                            <div class="hsv-slider-container">
+                                <div class="hsv-slider-label">
                                     <span>Hue</span>
-                                    <span class="hsl-slider-value" id="primaryHueValue">51°</span>
+                                    <span class="hsv-slider-value" id="primaryHueValue">51°</span>
                                 </div>
-                                <input type="range" id="primaryHueSlider" class="hsl-slider hue" min="0" max="360" value="51" step="1">
+                                <input type="range" id="primaryHueSlider" class="hsv-slider hue" min="0" max="360" value="51" step="1">
                             </div>
                             
-                            <div class="hsl-slider-container">
-                                <div class="hsl-slider-label">
+                            <div class="hsv-slider-container">
+                                <div class="hsv-slider-label">
                                     <span>Saturation</span>
-                                    <span class="hsl-slider-value" id="primarySatValue">100%</span>
+                                    <span class="hsv-slider-value" id="primarySatValue">100%</span>
                                 </div>
-                                <input type="range" id="primarySatSlider" class="hsl-slider saturation" min="0" max="100" value="100" step="1">
+                                <input type="range" id="primarySatSlider" class="hsv-slider saturation" min="0" max="100" value="100" step="1">
                             </div>
                             
-                            <div class="hsl-slider-container">
-                                <div class="hsl-slider-label">
-                                    <span>Lightness</span>
-                                    <span class="hsl-slider-value" id="primaryLightValue">50%</span>
+                            <div class="hsv-slider-container">
+                                <div class="hsv-slider-label">
+                                    <span>Value</span>
+                                    <span class="hsv-slider-value" id="primaryLightValue">50%</span>
                                 </div>
-                                <input type="range" id="primaryLightSlider" class="hsl-slider lightness" min="0" max="100" value="50" step="1">
+                                <input type="range" id="primaryLightSlider" class="hsv-slider value" min="0" max="100" value="50" step="1">
                             </div>
                         </div>
                     </div>
                 </div>
-
-                <!-- Error Message Display -->
-                <div id="errorMessage" class="error-message hidden" role="alert" aria-live="polite"></div>
             </div>
 
             <!-- EXPLORE MODE PANEL -->
@@ -235,53 +229,48 @@
     
     <!-- Utilities -->
     <script src="src/utils/colorConverter.js" defer></script>
-    <script src="src/js/utils/validation.js" defer></script>
-    <script src="src/js/utils/shadeCalculator.js" defer></script>
-    <script src="src/js/utils/ColorBoxFactory.js" defer></script>
-    <script src="src/js/models/ColorSource.js" defer></script>
-    <script src="src/js/models/AppState.js" defer></script>
+    <script src="src/utils/validation.js" defer></script>
+    <script src="src/utils/ColorBoxFactory.js" defer></script>
     
+    <script src="src/models/ColorSource.js" defer></script>
+    <script src="src/models/State/AppState.js" defer></script>
+    <script src="src/models/State/StateManager.js" defer></script>
+
     <!-- Services -->
-    <script src="src/js/services/StorageService.js" defer></script>
-    <script src="src/js/services/PaletteService.js" defer></script>
-    <script src="src/js/services/ClipboardService.js" defer></script>
-    <script src="src/js/services/ExploreService.js" defer></script>
-    <script src="src/js/stateManager.js" defer></script>
-    
+    <script src="src/services/StorageService.js" defer></script>
+    <script src="src/services/PaletteService.js" defer></script>
+    <script src="src/services/ClipboardService.js" defer></script>
+    <script src="src/services/ExploreService.js" defer></script>
+
     <!-- Data -->
     <script src="src/data/paletteLibrary.js" defer></script>
     <script src="src/data/colorClassLibrary.js" defer></script>
-    
-    <!-- Components -->
-    <script src="src/js/components/HSLSlider.js" defer></script>
-    <script src="src/js/components/ColorInput.js" defer></script>
-    <script src="src/js/components/PaletteDisplay.js" defer></script>
-    <script src="src/js/components/ShadeDisplay.js" defer></script>
-    <script src="src/js/components/BlendDisplay.js" defer></script>
-    <script src="src/js/components/ExploreDisplay.js" defer></script>
-    <script src="src/js/components/SavedPalettesList.js" defer></script>
-    <script src="src/js/components/SavePaletteDialog.js" defer></script>
-    <script src="src/js/components/ErrorMessage.js" defer></script>
-    <script src="src/js/components/Toast.js" defer></script>
-    <script src="src/js/components/ColorBoxDrag.js" defer></script>
-    <script src="src/js/components/ModeToggle.js" defer></script>
-    <script src="src/js/components/ToolCard.js" defer></script>
-    <script src="src/js/components/ColorInputGroup.js" defer></script>
-    <script src="src/js/components/SaveDisplay.js" defer></script>
-    <script src="src/js/components/SaveToolPalette.js" defer></script>
-    <script src="src/js/components/StorageWarning.js" defer></script>
 
-    <!-- Generator Wrapper Components -->
-    <script src="src/js/components/PaletteGenerator.js" defer></script>
-    <script src="src/js/components/BlendGenerator.js" defer></script>
+    <!-- Components -->
+    <script src="src/components/Tools/ColorInputGroup.js" defer></script>
+    <script src="src/components/Tools/ToolCard.js" defer></script>
+
+    <script src="src/components/Tools/Palette Maker/PaletteGenerator.js" defer></script>
+    <script src="src/components/Tools/Palette Maker/PaletteDisplay.js" defer></script>
+
+    <script src="src/components/Tools/Shade/ShadeGenerator.js" defer></script>
+    <script src="src/components/Tools/Shade/ShadeDisplay.js" defer></script>
+
+    <script src="src/components/Tools/Blend/BlendDisplay.js" defer></script>
+    <script src="src/components/Tools/Blend/BlendGenerator.js" defer></script>
+
+    <script src="src/components/Tools/Palette Builder/SavePaletteDialog.js" defer></script>
+    <script src="src/components/Tools/Palette Builder/SaveDisplay.js" defer></script>
+    <script src="src/components/Tools/Palette Builder/SaveButton.js" defer></script>
+
+    <script src="src/components/ExploreDisplay/ExploreDisplay.js" defer></script>
+    <script src="src/components/ExploreDisplay/ModeToggle.js" defer></script>
+    <script src="src/components/SavedPalette/SavedPalettesList.js" defer></script>
+    <script src="src/components/SavedPalette/StorageWarning.js" defer></script>
     
-    <!-- Controllers -->
-    <script src="src/js/controllers/CustomModeController.js" defer></script>
-    <script src="src/js/controllers/ExploreModeController.js" defer></script>
-    <script src="src/js/controllers/PaletteManagementController.js" defer></script>
-    
+    <script src="src/utils/Toast.js" defer></script>
+
     <!-- Main App -->
-    <script src="src/js/app.js" defer></script>
-    <!-- <script src="src/js/diagnostics.js"></script> -->
+    <script src="src/app.js" defer></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 class ColorClassLibrary {
     constructor(options = {}) {
-        this.id = options.id || `color-class-library-${Math.random().toString(36).substr(2, 9)}`;
+        this.id = options.id || `color-class-library-${Math.random().toString(36).substring(2, 9)}`;
         this.onUsePalette = options.onUsePalette || null;
 
         this.collapsedCategories = {
@@ -11,6 +11,9 @@ class ColorClassLibrary {
             advanced: false,
         };
 
+        this._cachedCategories = null;
+        this._renderPending = false;
+
         this.categories = [
             {
                 id: 'fundamentals',
@@ -19,8 +22,7 @@ class ColorClassLibrary {
                 topics: [
                     {
                         title: 'Value (Lightness)',
-                        description:
-                            'How light or dark a color is. The most important element for shading.',
+                        description: 'How light or dark a color is. The most important element for shading.',
                         colors: ['#1a1a1a', '#4a4a4a', '#808080', '#b3b3b3', '#e6e6e6'],
                         tips: [
                             'Use 4-5 values max per color in pixel art',
@@ -33,8 +35,7 @@ class ColorClassLibrary {
                     },
                     {
                         title: 'Hue Shifting',
-                        description:
-                            'Instead of adding black for shadows, shift the hue toward purple/blue.',
+                        description: 'Instead of adding black for shadows, shift the hue toward purple/blue.',
                         colors: ['#FF6B35', '#D9482A', '#8B3A2A', '#4A2A2A', '#2A1A1A'],
                         tips: [
                             'Shadow = shift hue toward purple/blue',
@@ -43,13 +44,11 @@ class ColorClassLibrary {
                             'The amount of hue shift depends on your style',
                             'Compare: #FF0000 (red) → #9900FF (purple shadow) looks alive',
                         ],
-                        example:
-                            'Skin tones: Base peach → Shadow with purple tint → Highlight with yellow tint',
+                        example: 'Skin tones: Base peach → Shadow with purple tint → Highlight with yellow tint',
                     },
                     {
                         title: 'Color Temperature',
-                        description:
-                            'Colors feel warm (red/yellow) or cool (blue/purple). Use temperature for depth.',
+                        description: 'Colors feel warm (red/yellow) or cool (blue/purple). Use temperature for depth.',
                         colors: ['#FF6B35', '#FF9F4A', '#FFD166', '#06D6A0', '#118AB2'],
                         tips: [
                             'Warm colors = foreground, light sources, characters',
@@ -246,8 +245,7 @@ class ColorClassLibrary {
                 topics: [
                     {
                         title: 'Atmospheric Perspective',
-                        description:
-                            'Objects farther away appear cooler, lighter, and less detailed.',
+                        description: 'Objects farther away appear cooler, lighter, and less detailed.',
                         colors: ['#8B4513', '#7B5B3A', '#6B7050', '#5A8570', '#4A9A90'],
                         tips: [
                             'Background: Lower contrast, cooler hues (blue/green)',
@@ -256,8 +254,7 @@ class ColorClassLibrary {
                             'Add mist/dust between layers for depth',
                             'Desaturate distant objects',
                         ],
-                        example:
-                            'Mountain scene: Foreground warm green → Midground blue-green → Background light blue',
+                        example: 'Mountain scene: Foreground warm green → Midground blue-green → Background light blue',
                     },
                     {
                         title: 'Limited Palettes',
@@ -283,14 +280,32 @@ class ColorClassLibrary {
                             'Different patterns create different textures',
                             "Adds 'noise' and grit to surfaces",
                         ],
-                        example:
-                            'Sky gradient: Red → checkered blend → orange → checkered → yellow',
+                        example: 'Sky gradient: Red → checkered blend → orange → checkered → yellow',
                     },
                 ],
             },
         ];
 
+        this._loadCollapsedState();
         this.createElements();
+    }
+
+    _loadCollapsedState() {
+        try {
+            const saved = localStorage.getItem('color_class_collapsed');
+            if (saved) {
+                const parsed = JSON.parse(saved);
+                Object.assign(this.collapsedCategories, parsed);
+            }
+        } catch (e) {
+        }
+    }
+
+    _saveCollapsedState() {
+        try {
+            localStorage.setItem('color_class_collapsed', JSON.stringify(this.collapsedCategories));
+        } catch (e) {
+        }
     }
 
     createElements() {
@@ -323,6 +338,7 @@ class ColorClassLibrary {
 
     toggleCategory(categoryId) {
         this.collapsedCategories[categoryId] = !this.collapsedCategories[categoryId];
+        this._saveCollapsedState();
 
         const categoryDiv = this.categoriesContainer.querySelector(
             `.color-category[data-category-id="${categoryId}"]`,
@@ -337,20 +353,20 @@ class ColorClassLibrary {
                 }, 100);
             }
         }
-
-        localStorage.setItem('color_class_collapsed', JSON.stringify(this.collapsedCategories));
     }
 
     render() {
-        this.categoriesContainer.innerHTML = '';
+        if (this._renderPending) return;
+        this._renderPending = true;
 
-        const saved = localStorage.getItem('color_class_collapsed');
-        if (saved) {
-            try {
-                const parsed = JSON.parse(saved);
-                Object.assign(this.collapsedCategories, parsed);
-            } catch (e) {}
-        }
+        requestAnimationFrame(() => {
+            this._renderPending = false;
+            this._performRender();
+        });
+    }
+
+    _performRender() {
+        const fragment = document.createDocumentFragment();
 
         this.categories.forEach((category) => {
             const categoryDiv = document.createElement('div');
@@ -384,8 +400,11 @@ class ColorClassLibrary {
 
             categoryDiv.appendChild(categoryHeader);
             categoryDiv.appendChild(topicsContainer);
-            this.categoriesContainer.appendChild(categoryDiv);
+            fragment.appendChild(categoryDiv);
         });
+
+        this.categoriesContainer.innerHTML = '';
+        this.categoriesContainer.appendChild(fragment);
     }
 
     createTopicCard(topic) {
@@ -403,36 +422,39 @@ class ColorClassLibrary {
         const preview = document.createElement('div');
         preview.className = 'color-topic-preview';
 
-        topic.colors.forEach((color, index) => {
+        const swatchClickHandler = (color) => (e) => {
+            e.stopPropagation();
+            if (this.onUsePalette) {
+                this.onUsePalette([color]);
+                if (typeof Toast !== 'undefined') {
+                    Toast.success(`${color} applied!`, 1500);
+                }
+            }
+        };
+
+        topic.colors.forEach((color) => {
             const swatch = document.createElement('div');
             swatch.className = 'topic-swatch';
             swatch.style.backgroundColor = color;
             swatch.title = color;
-
-            swatch.addEventListener('click', (e) => {
-                e.stopPropagation();
-                if (this.onUsePalette) {
-                    this.onUsePalette([color]);
-                    if (typeof Toast !== 'undefined') {
-                        Toast.success(`${color} applied!`, 1500);
-                    }
-                }
-            });
-
+            swatch.addEventListener('click', swatchClickHandler(color));
             preview.appendChild(swatch);
         });
 
         const tips = document.createElement('div');
         tips.className = 'color-topic-tips';
+
         const tipsTitle = document.createElement('div');
         tipsTitle.className = 'tips-title';
         tipsTitle.innerHTML = '<i class="fas fa-lightbulb"></i> Pro Tips';
+
         const tipsList = document.createElement('ul');
         topic.tips.forEach((tip) => {
             const li = document.createElement('li');
             li.textContent = tip;
             tipsList.appendChild(li);
         });
+
         tips.appendChild(tipsTitle);
         tips.appendChild(tipsList);
 
@@ -449,12 +471,16 @@ class ColorClassLibrary {
         card.appendChild(tips);
         card.appendChild(example);
 
-
         return card;
     }
 
     getElement() {
         return this.container;
+    }
+
+    refresh() {
+        this._loadCollapsedState();
+        this.render();
     }
 
     destroy() {
